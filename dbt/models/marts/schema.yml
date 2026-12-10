@@ -225,10 +225,10 @@ models:
               values: ["Required", "Beginner accepted", "Desired", ""]
 
       - name: experience_label
-        description: Human-readable experience duration (e.g. "3 An(s)", "0 An(s)").
+        description: Human-readable experience duration or API label (e.g. "3 An(s)", "Débutant accepté").
 
       - name: experience_group
-        description: Grouped experience bucket (Entry Level, Junior, Mid-Level, Experienced, Senior, Not Specified).
+        description: Grouped experience-duration bucket. For "Débutant accepté" offers, a group is inferred only from explicit duration or strong title/description cues; otherwise it is Not Specified.
         data_tests:
           - accepted_values:
               values:

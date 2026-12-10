@@ -28,10 +28,10 @@ skills as (
     where skill_label is not null
 ),
 
-joined as (
+offer_skills as (
     select o.*, s.skill_label
     from offers o
-    left join skills s on o.offer_id = s.offer_id
+    inner join skills s on o.offer_id = s.offer_id
 ),
 
 -- 1) Salary by region only
@@ -46,14 +46,14 @@ agg_region as (
         cast(null as string)  as rome_code,
         cast(null as string)  as rome_label,
         cast(null as string)  as skill_label,
-        count(*)                                           as offer_count,
+        count(distinct offer_id)                            as offer_count,
         avg(salary_annual_mid)                             as avg_salary_annual,
         min(salary_annual_mid)                             as min_salary_annual,
         max(salary_annual_mid)                             as max_salary_annual,
         APPROX_QUANTILES(salary_annual_mid, 4)[OFFSET(2)]  as median_salary_annual
-    from joined
+    from offers
     group by region_name, dept_name, dept_code
-    having count(*) > 10
+    having count(distinct offer_id) > 10
 ),
 
 -- 2) Salary by experience level only
@@ -68,14 +68,14 @@ agg_experience as (
         cast(null as string)  as rome_code,
         cast(null as string)  as rome_label,
         cast(null as string)  as skill_label,
-        count(*)                                           as offer_count,
+        count(distinct offer_id)                            as offer_count,
         avg(salary_annual_mid)                             as avg_salary_annual,
         min(salary_annual_mid)                             as min_salary_annual,
         max(salary_annual_mid)                             as max_salary_annual,
         APPROX_QUANTILES(salary_annual_mid, 4)[OFFSET(2)]  as median_salary_annual
-    from joined
+    from offers
     group by experience_group
-    having count(*) > 10
+    having count(distinct offer_id) > 10
 ),
 
 -- 3) Salary by contract type only
@@ -90,14 +90,14 @@ agg_contract as (
         cast(null as string)  as rome_code,
         cast(null as string)  as rome_label,
         cast(null as string)  as skill_label,
-        count(*)                                           as offer_count,
+        count(distinct offer_id)                            as offer_count,
         avg(salary_annual_mid)                             as avg_salary_annual,
         min(salary_annual_mid)                             as min_salary_annual,
         max(salary_annual_mid)                             as max_salary_annual,
         APPROX_QUANTILES(salary_annual_mid, 4)[OFFSET(2)]  as median_salary_annual
-    from joined
+    from offers
     group by contract_type
-    having count(*) > 10
+    having count(distinct offer_id) > 10
 ),
 
 -- 4) Salary by rome x experience group
@@ -112,14 +112,14 @@ agg_rome_experience as (
         rome_code,
         rome_label,
         cast(null as string)  as skill_label,
-        count(*)                                           as offer_count,
+        count(distinct offer_id)                            as offer_count,
         avg(salary_annual_mid)                             as avg_salary_annual,
         min(salary_annual_mid)                             as min_salary_annual,
         max(salary_annual_mid)                             as max_salary_annual,
         APPROX_QUANTILES(salary_annual_mid, 4)[OFFSET(2)]  as median_salary_annual
-    from joined
+    from offers
     group by experience_group, rome_code, rome_label
-    having count(*) > 10
+    having count(distinct offer_id) > 10
 ),
 
 -- 5) Salary by ROME category
@@ -134,14 +134,14 @@ agg_rome as (
         rome_code,
         rome_label,
         cast(null as string)  as skill_label,
-        count(*)                                           as offer_count,
+        count(distinct offer_id)                            as offer_count,
         avg(salary_annual_mid)                             as avg_salary_annual,
         min(salary_annual_mid)                             as min_salary_annual,
         max(salary_annual_mid)                             as max_salary_annual,
         APPROX_QUANTILES(salary_annual_mid, 4)[OFFSET(2)]  as median_salary_annual
-    from joined
+    from offers
     group by rome_code, rome_label
-    having count(*) > 10
+    having count(distinct offer_id) > 10
 ),
 
 -- 6) Salary by skill
@@ -161,7 +161,7 @@ agg_skill as (
         min(salary_annual_mid)                             as min_salary_annual,
         max(salary_annual_mid)                             as max_salary_annual,
         APPROX_QUANTILES(salary_annual_mid, 4)[OFFSET(2)]  as median_salary_annual
-    from joined
+    from offer_skills
     where skill_label is not null
     group by skill_label
     having count(distinct offer_id) > 10

@@ -56,14 +56,15 @@ joined as (
             else ''
         end as experience_required,
         case 
-            when l.experience_label = 'Débutant accepté' then '0 An(s)'
+            -- Keep this API label distinct from an explicit duration of 0 years.
+            when l.experience_label = 'Débutant accepté' then 'Beginners Accepted'
             when l.experience_label = 'Expérience exigée' then 'Experience required (not specified)'
             else {{ first_element("l.experience_label", "' - '") }}
         end as experience_label,
         l.qualification_label,
 
-        l.salary_min_annual,
-        l.salary_max_annual,
+        IF(l.salary_min_annual BETWEEN 15000 AND 250000, l.salary_min_annual, NULL) as salary_min_annual,
+        IF(l.salary_max_annual BETWEEN 15000 AND 250000, l.salary_max_annual, NULL) as salary_max_annual,
         l.salary_text,
         l.num_positions
 
@@ -85,10 +86,38 @@ joined as (
 
 experience_grouped as (
     select
-        *,
+        * except (experience_text),
         case experience_label
+            -- "Débutant accepté" means that beginners may apply, not that the
+            -- role has a zero-month requirement. Infer a group only when the
+            -- offer itself provides a clear duration or seniority cue.
+            when 'Beginners Accepted' then
+                case
+                    -- Explicit duration always wins over title wording.
+                    when regexp_contains(experience_text, r'(^|[^0-9])(5|6|7|8|9|[1-9][0-9])\s*(an|ans|année|années)\b')
+                        then 'Senior (5+ years)'
+                    when regexp_contains(experience_text, r'\b2\s*(à|a|-)\s*3\s*(an|ans|année|années)\b')
+                        then 'Mid-Level (2-3 years)'
+                    when regexp_contains(experience_text, r'(^|[^0-9])(3|4)\s*(an|ans|année|années)\b')
+                        then 'Experienced (3-5 years)'
+                    when regexp_contains(experience_text, r'(^|[^0-9])2\s*(an|ans|année|années)\b')
+                        then 'Mid-Level (2-3 years)'
+                    when regexp_contains(experience_text, r'(^|[^0-9])1\s*(an|ans|année|années)\b|\b(12|18)\s*mois\b')
+                        then 'Junior (6-18 months)'
+                    when regexp_contains(experience_text, r'\b(0|[1-6])\s*mois\b')
+                        then 'Entry Level (0-6 months)'
+                    -- Text cues are deliberately limited to unambiguous terms.
+                    when regexp_contains(experience_text, r'\b(senior|lead|expert|architecte)\b')
+                        then 'Senior (5+ years)'
+                    when regexp_contains(experience_text, r'\b(confirmé|confirmée)\b')
+                        then 'Experienced (3-5 years)'
+                    when regexp_contains(experience_text, r'\bjunior\b')
+                        then 'Junior (6-18 months)'
+                    when regexp_contains(experience_text, r'\b(sans expérience|aucune expérience|débutant|débutante|sortie d.école|jeune diplômé|jeune diplômée|première expérience)\b')
+                        then 'Entry Level (0-6 months)'
+                    else 'Not Specified'
+                end
             -- Entry level: 0 to 6 months
-            when 'Débutant accepté'                    then 'Entry Level (0-6 months)'
             when '0 An(s)'                             then 'Entry Level (0-6 months)'
             when '2 Mois'                              then 'Entry Level (0-6 months)'
             when '3 Mois'                              then 'Entry Level (0-6 months)'
@@ -121,7 +150,12 @@ experience_grouped as (
             when 'Experience required (not specified)' then 'Not Specified'
             else                                            'Not Specified'
     end as experience_group,
-    from joined
+    from (
+        select
+            *,
+            lower(concat(coalesce(title, ''), ' ', coalesce(description, ''))) as experience_text
+        from joined
+    )
 )
 
 select *
