@@ -1,11 +1,12 @@
 import logging
 from datetime import datetime, timezone
-from producer.auth import TokenManager
+from producer.auth import ApiUnavailable, TokenManager
 from producer.backfill import build_redis, fetch_offers_for_rome
 from producer.producer import build_producer, publish_event
 from redis import Redis
 from confluent_kafka import Producer
 from producer.config import KAFKA_TOPIC_CDC, ROME_CODES
+import sys
 
 logging.basicConfig(
     level=logging.INFO,
@@ -122,8 +123,12 @@ def main():
     token_mgr = TokenManager()
 
     assert_backfill_ran(r)
+    try:
+        current = fetch_all_current_offers(token_mgr)
+    except ApiUnavailable as e:
+        log.warning("France Travail unavailable, skipping this cycle: %s", e)
+        sys.exit(99)
 
-    current = fetch_all_current_offers(token_mgr)
 
     stored_ids, stored_ts = load_redis_state(r)
     new_ids, expired_ids, updated_ids = compute_diff(current, stored_ids, stored_ts)
