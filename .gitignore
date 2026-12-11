@@ -7,3 +7,6 @@ keys/
 output_local/
 profiles.yml
 target/
+*.pyc
+AGENTS.md
+note.md
