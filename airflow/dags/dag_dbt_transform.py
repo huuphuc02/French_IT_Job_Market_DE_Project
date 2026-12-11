@@ -39,6 +39,7 @@ from datetime import datetime, timedelta, timezone
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
+from alerts import notify_failure
 
 log = logging.getLogger(__name__)
 
@@ -130,6 +131,7 @@ with DAG(
         "retry_delay": timedelta(minutes=5),
         "email_on_failure": False,
         "execution_timeout": timedelta(minutes=30),
+        "on_failure_callback": notify_failure
     },
 ) as dag:
 

@@ -28,6 +28,7 @@ from datetime import datetime, timedelta, timezone
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
+from alerts import notify_failure
 
 log = logging.getLogger(__name__)
 
@@ -109,12 +110,14 @@ with DAG(
     tags=["ingestion", "cdc", "streaming"],
     default_args={
         "owner": "data-engineering",
-        "retries": 2,
+        "retries": 3,
+        "max_retry_delay": timedelta(minutes=15),
         "retry_delay": timedelta(minutes=2),
         "email_on_failure": False,
         # CDC fetch + publish should complete well within 8 minutes,
         # leaving 2 minutes of headroom before the next trigger.
         "execution_timeout": timedelta(minutes=8),
+        "on_failure_callback": notify_failure
     },
 ) as dag:
 

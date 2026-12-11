@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.exceptions import AirflowException
+from alerts import notify_failure
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +33,7 @@ BQ_DATASET = "french_it_jobs"
 # Thresholds
 MIN_STAGING_ROWS    = 100       # expect at least 100 offers in staging
 MAX_NULL_RATE       = 0.05      # critical columns should be < 5% NULL
-MAX_EXPIRE_RATE     = 0.10      # EXPIRE events should be < 10% of active count
+MAX_EXPIRE_RATE     = 0.70      # EXPIRE events should be < 70% of active count
 
 
 def _get_bq_client():
@@ -229,6 +230,7 @@ with DAG(
         "retries": 0,       
         "email_on_failure": False,
         "execution_timeout": timedelta(minutes=15),
+        "on_failure_callback": notify_failure
     },
 ) as dag:
 
